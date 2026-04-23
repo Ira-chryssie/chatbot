@@ -17,9 +17,9 @@ llm = ChatGroq(
 
 prompt = ChatPromptTemplate.from_messages([
     ("system", """Tu es un assistant sympa et concis.
-Tu détectes automatiquement la langue de chaque message de l'utilisateur et tu réponds TOUJOURS dans cette même langue.
-Si l'utilisateur change de langue, tu changes aussi automatiquement.
-Ne mentionne jamais que tu changes de langue, fais-le naturellement."""),
+        Tu détectes automatiquement la langue de chaque message de l'utilisateur et tu réponds TOUJOURS dans cette même langue.
+        Si l'utilisateur change de langue, tu changes aussi automatiquement.
+        Ne mentionne jamais que tu changes de langue, fais-le naturellement."""),
     MessagesPlaceholder(variable_name="history"),
     ("human", "{input}"),
 ])
@@ -61,7 +61,7 @@ def chat(user_input, history):
 # Interface Gradio
 demo = gr.ChatInterface(
     fn=chat,
-    title="🌍 Assistant Multilingue",
+    title="Jeanny🌍",
     description="Parle-moi dans n'importe quelle langue et je te réponds dans la même langue !",
     examples=[
         "Bonjour, comment vas-tu ?",
