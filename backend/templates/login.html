@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaHost - Connexion</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="login-page">
+        <div class="login-card">
+            <div class="login-logo">
+                <h1>✨ NovaHost</h1>
+                <p>Espace Staff — Connectez-vous</p>
+            </div>
+
+            <div id="alert" style="display:none"></div>
+
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Votre username">
+            </div>
+
+            <div class="form-group">
+                <label>Mot de passe</label>
+                <input type="password" id="password" placeholder="Votre mot de passe">
+            </div>
+
+            <button class="btn btn-primary btn-full" onclick="login()">
+                Se connecter
+            </button>
+        </div>
+    </div>
+
+    <script>
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+
+            if (!username || !password) {
+                showAlert('⚠️ Remplis tous les champs !', 'danger');
+                return;
+            }
+
+            const response = await fetch('http://127.0.0.1:8000/staff/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+
+            const data = await response.json();
+
+            if (response.ok) {
+                // Sauvegarder le token et le rôle
+                localStorage.setItem('token', data.access_token);
+                localStorage.setItem('role', data.user.role);
+                localStorage.setItem('nom', data.user.nom);
+
+                // Rediriger selon le rôle
+                const role = data.user.role;
+                if (role === 'gerant') window.location.href = '/admin/dashboard';
+                else if (role === 'cuisinier') window.location.href = '/admin/cuisine';
+                else if (role === 'serveur') window.location.href = '/admin/serveur';
+                else if (role === 'caissier') window.location.href = '/admin/caissier';
+            } else {
+                showAlert('❌ ' + data.detail, 'danger');
+            }
+        }
+
+        function showAlert(message, type) {
+            const alert = document.getElementById('alert');
+            alert.className = `alert alert-${type}`;
+            alert.textContent = message;
+            alert.style.display = 'block';
+        }
+
+        // Connexion avec Enter
+        document.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') login();
+        });
+    </script>
+</body>
+</html>
