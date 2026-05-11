@@ -79,6 +79,18 @@ def init_db():
         )
     """)
 
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS commandes (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        client_nom TEXT,
+        table_numero INTEGER,
+        total REAL,
+        statut TEXT DEFAULT 'en attente',
+        pris_en_charge_par TEXT DEFAULT NULL,
+        date TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )
+    """)
+
     # Créer le gérant depuis .env
     admin_username = os.getenv("ADMIN_USERNAME")
     admin_password = os.getenv("ADMIN_PASSWORD")

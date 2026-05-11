@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaHost - Caissier</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <h2>✨ NovaHost</h2>
+                <p>💰 Caissier</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active">
+                    <span class="icon">💰</span> Encaissements
+                </a></li>
+                <li><a href="#" onclick="logout()">
+                    <span class="icon">🚪</span> Déconnexion
+                </a></li>
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div class="topbar">
+                <h1>💰 Commandes à encaisser</h1>
+                <div class="topbar-actions">
+                    <button class="theme-toggle" onclick="toggleTheme()">🌙 Mode sombre</button>
+                    <button class="btn btn-secondary" onclick="loadCommandes()">🔄 Actualiser</button>
+                    <span id="user-name" style="color:var(--primary);font-weight:600"></span>
+                </div>
+            </div>
+
+            <!-- STATS -->
+            <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr)">
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-value" id="total-jour">0</div>
+                    <div class="stat-label">Fbu encaissés aujourd'hui</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">📋</div>
+                    <div class="stat-value" id="nb-commandes">0</div>
+                    <div class="stat-label">Commandes payées</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">⏳</div>
+                    <div class="stat-value" id="nb-attente">0</div>
+                    <div class="stat-label">En attente de paiement</div>
+                </div>
+            </div>
+
+            <div id="alert"></div>
+            <div id="commandes-container"></div>
+        </main>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const nom = localStorage.getItem('nom');
+        if (!token) window.location.href = '/admin/login';
+        document.getElementById('user-name').textContent = nom;
+
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        if (savedTheme === 'light') {
+            document.body.classList.add('light-mode');
+            document.querySelector('.theme-toggle').textContent = '☀️ Mode clair';
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+            document.querySelector('.theme-toggle').textContent = isLight ? '☀️ Mode clair' : '🌙 Mode sombre';
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/admin/login';
+        }
+
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+
+        async function loadCommandes() {
+            const res = await fetch('/commandes/caissier', { headers });
+            const data = await res.json();
+            const container = document.getElementById('commandes-container');
+
+            // Stats
+            document.getElementById('nb-attente').textContent = data.commandes?.length || 0;
+
+            if (!data.commandes || data.commandes.length === 0) {
+                container.innerHTML = `
+                    <div class="card" style="text-align:center; padding:48px">
+                        <div style="font-size:48px">✅</div>
+                        <h2 style="margin-top:16px; color:var(--text-secondary)">Aucune commande à encaisser</h2>
+                    </div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            data.commandes.forEach(c => {
+                container.innerHTML += `
+                    <div class="card" style="border-left: 4px solid var(--primary)">
+                        <div class="card-header">
+                            <div>
+                                <h2>💰 Commande #${c.id}</h2>
+                                <p style="color:var(--text-secondary); margin-top:4px">
+                                    👤 ${c.client_nom || 'Client'} | 
+                                    🪑 Table ${c.table_numero || '-'} |
+                                    🕐 ${new Date(c.date).toLocaleTimeString('fr-FR')}
+                                </p>
+                            </div>
+                            <div style="text-align:right">
+                                <div style="font-size:24px; font-weight:700; color:var(--primary)">
+                                    ${(c.total || 0).toLocaleString()} Fbu
+                                </div>
+                                <button class="btn btn-primary" style="margin-top:8px" onclick="marquerPaye(${c.id})">
+                                    💰 Encaisser !
+                                </button>
+                            </div>
+                        </div>
+                        <div style="background:var(--bg-input); padding:16px; border-radius:8px">
+                            <p style="font-size:15px; line-height:2">🍽️ ${c.plats || '-'}</p>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        async function marquerPaye(id) {
+            const res = await fetch(`/commandes/${id}/statut?statut=payée`, {
+                method: 'PUT',
+                headers
+            });
+            if (res.ok) {
+                showAlert('✅ Commande encaissée !', 'success');
+                loadCommandes();
+            }
+        }
+
+        function showAlert(message, type) {
+            const el = document.getElementById('alert');
+            el.className = `alert alert-${type}`;
+            el.textContent = message;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 3000);
+        }
+
+        loadCommandes();
+        setInterval(loadCommandes, 30000);
+    </script>
+</body>
+</html>

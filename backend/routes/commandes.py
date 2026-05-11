@@ -11,7 +11,6 @@ from security import verify_token, gerant_only, cuisinier_only, serveur_only, ca
 
 router = APIRouter(prefix="/commandes", tags=["Commandes"])
 
-# Modèles
 class DetailCommande(BaseModel):
     plat_nom: str
     plat_prix: float
@@ -28,24 +27,16 @@ class CommandeModel(BaseModel):
     table_numero: Optional[int] = None
     details: List[DetailCommande]
 
-# POST /commandes - créer une commande (Jeanny)
 @router.post("/")
 async def creer_commande(commande: CommandeModel):
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-
-    # Calculer le total
     total = sum(d.plat_prix * d.quantite for d in commande.details)
-
-    # Créer la commande
     cursor.execute("""
         INSERT INTO commandes (client_nom, table_numero, total, statut)
         VALUES (?, ?, ?, 'en attente')
     """, (commande.client_nom, commande.table_numero, total))
-
     commande_id = cursor.lastrowid
-
-    # Ajouter les détails
     for detail in commande.details:
         for _ in range(detail.quantite):
             cursor.execute("""
@@ -53,20 +44,14 @@ async def creer_commande(commande: CommandeModel):
                 (commande_id, plat_nom, plat_prix, epicee, cuisson, sans_sel, sauce_apart, portion, notes)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                commande_id,
-                detail.plat_nom,
-                detail.plat_prix,
-                detail.epicee,
-                detail.cuisson,
+                commande_id, detail.plat_nom, detail.plat_prix,
+                detail.epicee, detail.cuisson,
                 1 if detail.sans_sel else 0,
                 1 if detail.sauce_apart else 0,
-                detail.portion,
-                detail.notes
+                detail.portion, detail.notes
             ))
-
     conn.commit()
     conn.close()
-
     return {
         "success": True,
         "commande_id": commande_id,
@@ -74,14 +59,13 @@ async def creer_commande(commande: CommandeModel):
         "message": f"✅ Commande #{commande_id} créée ! Total: {total} Fbu"
     }
 
-# GET /commandes - voir toutes les commandes (gérant)
 @router.get("/")
 async def voir_commandes(current_user: dict = Depends(gerant_only)):
-    conn = sqlite3.connect("../novahost.db")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("""
         SELECT c.id, c.client_nom, c.table_numero, c.total, c.statut, c.date,
-        GROUP_CONCAT(d.plat_nom || ' x' || ' (' || d.epicee || ')') as plats
+        GROUP_CONCAT(d.plat_nom || ' (' || d.epicee || ')') as plats
         FROM commandes c
         LEFT JOIN details_commande d ON c.id = d.commande_id
         GROUP BY c.id
@@ -91,23 +75,17 @@ async def voir_commandes(current_user: dict = Depends(gerant_only)):
     conn.close()
     return {"commandes": [
         {
-            "id": c[0],
-            "client_nom": c[1],
-            "table_numero": c[2],
-            "total": c[3],
-            "statut": c[4],
-            "date": c[5],
-            "plats": c[6]
+            "id": c[0], "client_nom": c[1], "table_numero": c[2],
+            "total": c[3], "statut": c[4], "date": c[5], "plats": c[6]
         } for c in commandes
     ]}
 
-# GET /commandes/cuisine - commandes en attente (cuisinier)
 @router.get("/cuisine")
 async def commandes_cuisine(current_user: dict = Depends(cuisinier_only)):
-    conn = sqlite3.connect("../novahost.db")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("""
-        SELECT c.id, c.client_nom, c.table_numero, c.date,
+        SELECT c.id, c.client_nom, c.table_numero, c.date, c.pris_en_charge_par,
         GROUP_CONCAT(d.plat_nom || ' (' || d.epicee || 
         CASE WHEN d.sans_sel = 1 THEN ', sans sel' ELSE '' END ||
         CASE WHEN d.sauce_apart = 1 THEN ', sauce à part' ELSE '' END ||
@@ -122,18 +100,14 @@ async def commandes_cuisine(current_user: dict = Depends(cuisinier_only)):
     conn.close()
     return {"commandes": [
         {
-            "id": c[0],
-            "client_nom": c[1],
-            "table_numero": c[2],
-            "date": c[3],
-            "plats": c[4]
+            "id": c[0], "client_nom": c[1], "table_numero": c[2],
+            "date": c[3], "pris_en_charge_par": c[4], "plats": c[5]
         } for c in commandes
     ]}
 
-# GET /commandes/serveur - commandes prêtes (serveur)
 @router.get("/serveur")
 async def commandes_serveur(current_user: dict = Depends(serveur_only)):
-    conn = sqlite3.connect("../novahost.db")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("""
         SELECT c.id, c.client_nom, c.table_numero, c.date,
@@ -148,18 +122,14 @@ async def commandes_serveur(current_user: dict = Depends(serveur_only)):
     conn.close()
     return {"commandes": [
         {
-            "id": c[0],
-            "client_nom": c[1],
-            "table_numero": c[2],
-            "date": c[3],
-            "plats": c[4]
+            "id": c[0], "client_nom": c[1], "table_numero": c[2],
+            "date": c[3], "plats": c[4]
         } for c in commandes
     ]}
 
-# GET /commandes/caissier - commandes servies (caissier)
 @router.get("/caissier")
 async def commandes_caissier(current_user: dict = Depends(caissier_only)):
-    conn = sqlite3.connect("../novahost.db")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("""
         SELECT c.id, c.client_nom, c.table_numero, c.total, c.date,
@@ -174,16 +144,11 @@ async def commandes_caissier(current_user: dict = Depends(caissier_only)):
     conn.close()
     return {"commandes": [
         {
-            "id": c[0],
-            "client_nom": c[1],
-            "table_numero": c[2],
-            "total": c[3],
-            "date": c[4],
-            "plats": c[5]
+            "id": c[0], "client_nom": c[1], "table_numero": c[2],
+            "total": c[3], "date": c[4], "plats": c[5]
         } for c in commandes
     ]}
 
-# PUT /commandes/{id}/statut - mettre à jour le statut
 @router.put("/{commande_id}/statut")
 async def update_statut(
     commande_id: int,
@@ -192,12 +157,27 @@ async def update_statut(
 ):
     statuts_valides = ["en attente", "prête", "servie", "payée"]
     if statut not in statuts_valides:
-        raise HTTPException(status_code=400, detail=f"❌ Statut invalide ! Choisir: {statuts_valides}")
-
-    conn = sqlite3.connect("../novahost.db")
+        raise HTTPException(status_code=400, detail=f"❌ Statut invalide !")
+    conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute("UPDATE commandes SET statut = ? WHERE id = ?", (statut, commande_id))
     conn.commit()
     conn.close()
-
     return {"success": True, "message": f"✅ Commande #{commande_id} → {statut}"}
+
+@router.put("/{commande_id}/prendre")
+async def prendre_commande(commande_id: int, current_user: dict = Depends(cuisinier_only)):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT pris_en_charge_par FROM commandes WHERE id = ?", (commande_id,))
+    commande = cursor.fetchone()
+    if commande and commande[0]:
+        conn.close()
+        raise HTTPException(status_code=400, detail=f"❌ Déjà prise en charge par {commande[0]} !")
+    cursor.execute("""
+        UPDATE commandes SET pris_en_charge_par = ? 
+        WHERE id = ?
+    """, (current_user["username"], commande_id))
+    conn.commit()
+    conn.close()
+    return {"success": True, "message": "✅ Commande prise en charge !"}

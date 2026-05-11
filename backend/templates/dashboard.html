@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NovaHost - Dashboard</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="app-layout">
+        
+        <!-- SIDEBAR -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                <h2>✨ NovaHost</h2>
+                <p id="user-role">Chargement...</p>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#" class="active" onclick="showSection('dashboard')">
+                    <span class="icon">📊</span> Dashboard
+                </a></li>
+                <li><a href="#" onclick="showSection('menu')">
+                    <span class="icon">🍽️</span> Menu
+                </a></li>
+                <li id="staff-menu-item"><a href="#" onclick="showSection('staff')">
+                    <span class="icon">👥</span> Staff
+                </a></li>
+                <li><a href="#" onclick="showSection('commandes')">
+                    <span class="icon">📋</span> Commandes
+                </a></li>
+                <li><a href="#" onclick="logout()">
+                    <span class="icon">🚪</span> Déconnexion
+                </a></li>
+            </ul>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="main-content">
+            
+            <!-- TOPBAR -->
+            <div class="topbar">
+                <h1 id="page-title">Dashboard</h1>
+                <div class="topbar-actions">
+                    <button class="theme-toggle" onclick="toggleTheme()">
+                        🌙 Mode sombre
+                    </button>
+                    <span id="user-name" style="color: var(--primary); font-weight: 600;"></span>
+                </div>
+            </div>
+
+            <!-- SECTION DASHBOARD -->
+            <div id="section-dashboard">
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon">🍽️</div>
+                        <div class="stat-value" id="stat-plats">0</div>
+                        <div class="stat-label">Plats au menu</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">📋</div>
+                        <div class="stat-value" id="stat-commandes">0</div>
+                        <div class="stat-label">Commandes aujourd'hui</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-value" id="stat-staff">0</div>
+                        <div class="stat-label">Staff actif</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">💰</div>
+                        <div class="stat-value" id="stat-total">0</div>
+                        <div class="stat-label">Fbu aujourd'hui</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>🔔 Dernières commandes</h2>
+                        <button class="btn btn-secondary" onclick="loadCommandes()">🔄 Actualiser</button>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Client</th>
+                                <th>Table</th>
+                                <th>Plats</th>
+                                <th>Total</th>
+                                <th>Statut</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="commandes-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SECTION MENU -->
+            <div id="section-menu" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>➕ Ajouter un plat</h2>
+                    </div>
+                    <div id="alert-menu"></div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+                        <div class="form-group">
+                            <label>Nom du plat *</label>
+                            <input type="text" id="plat-nom" placeholder="Ex: Riz au poulet">
+                        </div>
+                        <div class="form-group">
+                            <label>Prix (Fbu) *</label>
+                            <input type="number" id="plat-prix" placeholder="5000" step="500" min="0">
+                        </div>
+                        <div class="form-group">
+                            <label>Catégorie *</label>
+                            <select id="plat-categorie">
+                                <option value="">-- Choisir --</option>
+                                <option value="Plats">🍽️ Plats</option>
+                                <option value="Boissons">🥤 Boissons</option>
+                                <option value="Desserts">🍰 Desserts</option>
+                                <option value="Accompagnements">🥗 Accompagnements</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tags</label>
+                            <div class="checkbox-group">
+                                <label class="checkbox-item">
+                                    <input type="checkbox" value="⭐ Recommandé"> ⭐ Recommandé
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" value="🌶️ Épicé"> 🌶️ Épicé
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" value="🥗 Végétarien"> 🥗 Végétarien
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" value="🔥 Populaire"> 🔥 Populaire
+                                </label>
+                                <label class="checkbox-item">
+                                    <input type="checkbox" value="🆕 Nouveau"> 🆕 Nouveau
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Photo (optionnelle)</label>
+                        <input type="file" id="plat-photo" accept="image/*">
+                    </div>
+                    <button class="btn btn-primary" onclick="ajouterPlat()">➕ Ajouter le plat</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>📋 Menu actuel</h2>
+                        <button class="btn btn-secondary" onclick="loadMenu()">🔄 Actualiser</button>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Nom</th>
+                                <th>Prix</th>
+                                <th>Catégorie</th>
+                                <th>Tags</th>
+                                <th>Statut</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="menu-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SECTION STAFF -->
+            <div id="section-staff" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>➕ Ajouter un staff</h2>
+                    </div>
+                    <div id="alert-staff"></div>
+                    <div style="display:grid; grid-template-columns: 1fr 1fr; gap:16px;">
+                        <div class="form-group">
+                            <label>Nom complet *</label>
+                            <input type="text" id="staff-nom" placeholder="Ex: Jean Dupont">
+                        </div>
+                        <div class="form-group">
+                            <label>Username *</label>
+                            <input type="text" id="staff-username" placeholder="Ex: jean123">
+                        </div>
+                        <div class="form-group">
+                            <label>Mot de passe *</label>
+                            <input type="password" id="staff-password" placeholder="Mot de passe">
+                        </div>
+                        <div class="form-group">
+                            <label>Rôle *</label>
+                            <select id="staff-role">
+                                <option value="">-- Choisir un rôle --</option>
+                                <option value="cuisinier">👨‍🍳 Cuisinier</option>
+                                <option value="serveur">🍽️ Serveur</option>
+                                <option value="caissier">💰 Caissier</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button class="btn btn-primary" onclick="ajouterStaff()">➕ Ajouter</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h2>👥 Staff actuel</h2>
+                        <button class="btn btn-secondary" onclick="loadStaff()">🔄 Actualiser</button>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Nom</th>
+                                <th>Username</th>
+                                <th>Rôle</th>
+                                <th>Statut</th>
+                            </tr>
+                        </thead>
+                        <tbody id="staff-table"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- SECTION COMMANDES -->
+            <div id="section-commandes" style="display:none">
+                <div class="card">
+                    <div class="card-header">
+                        <h2>📋 Toutes les commandes</h2>
+                        <button class="btn btn-secondary" onclick="loadCommandes()">🔄 Actualiser</button>
+                    </div>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Client</th>
+                                <th>Table</th>
+                                <th>Plats</th>
+                                <th>Total</th>
+                                <th>Statut</th>
+                                <th>Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="commandes-table-full"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const role = localStorage.getItem('role');
+        const nom = localStorage.getItem('nom');
+
+        // Vérifier si connecté
+        if (!token) window.location.href = '/admin/login';
+
+        // Afficher le nom et rôle
+        document.getElementById('user-name').textContent = nom;
+        document.getElementById('user-role').textContent = role;
+
+        // Cacher staff menu si pas gérant
+        if (role !== 'gerant') {
+            document.getElementById('staff-menu-item').style.display = 'none';
+        }
+
+        // Theme
+        const savedTheme = localStorage.getItem('theme') || 'dark';
+        if (savedTheme === 'light') {
+            document.body.classList.add('light-mode');
+            document.querySelector('.theme-toggle').textContent = '☀️ Mode clair';
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-mode');
+            const isLight = document.body.classList.contains('light-mode');
+            localStorage.setItem('theme', isLight ? 'light' : 'dark');
+            document.querySelector('.theme-toggle').textContent = isLight ? '☀️ Mode clair' : '🌙 Mode sombre';
+        }
+
+        function showSection(section) {
+            ['dashboard', 'menu', 'staff', 'commandes'].forEach(s => {
+                document.getElementById(`section-${s}`).style.display = 'none';
+            });
+            document.getElementById(`section-${section}`).style.display = 'block';
+            document.getElementById('page-title').textContent = {
+                dashboard: 'Dashboard',
+                menu: 'Gérer le menu',
+                staff: 'Gérer le staff',
+                commandes: 'Commandes'
+            }[section];
+
+            if (section === 'menu') loadMenu();
+            if (section === 'staff') loadStaff();
+            if (section === 'commandes') loadCommandes();
+            if (section === 'dashboard') loadStats();
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = '/admin/login';
+        }
+
+        const headers = {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        };
+
+        // ===== STATS =====
+        async function loadStats() {
+            const menu = await fetch('/menu/', { headers }).then(r => r.json());
+            const staff = await fetch('/staff/', { headers }).then(r => r.json());
+            const commandes = await fetch('/commandes/', { headers }).then(r => r.json());
+
+            document.getElementById('stat-plats').textContent = menu.menu?.length || 0;
+            document.getElementById('stat-staff').textContent = staff.staff?.length || 0;
+            document.getElementById('stat-commandes').textContent = commandes.commandes?.length || 0;
+
+            const total = commandes.commandes?.reduce((sum, c) => sum + (c.total || 0), 0) || 0;
+            document.getElementById('stat-total').textContent = total.toLocaleString();
+
+            displayCommandes(commandes.commandes || [], 'commandes-table');
+        }
+
+        // ===== MENU =====
+        async function loadMenu() {
+            const data = await fetch('/menu/', { headers }).then(r => r.json());
+            const tbody = document.getElementById('menu-table');
+            tbody.innerHTML = '';
+            (data.menu || []).forEach(plat => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${plat.id}</td>
+                        <td><strong>${plat.nom}</strong></td>
+                        <td style="color:var(--primary)">${plat.prix.toLocaleString()} Fbu</td>
+                        <td>${plat.categorie}</td>
+                        <td>${plat.tags || '-'}</td>
+                        <td><span class="badge ${plat.disponible ? 'badge-success' : 'badge-danger'}">
+                            ${plat.disponible ? '✅ Disponible' : '🔴 Indisponible'}
+                        </span></td>
+                        <td>
+                            <button class="btn btn-danger" style="padding:6px 12px;font-size:12px" 
+                                onclick="supprimerPlat(${plat.id})">🗑️</button>
+                            <button class="btn btn-secondary" style="padding:6px 12px;font-size:12px"
+                                onclick="toggleDisponible(${plat.id}, ${plat.disponible})">
+                                ${plat.disponible ? '🔴' : '✅'}
+                            </button>
+                        </td>
+                    </tr>`;
+            });
+        }
+
+        async function ajouterPlat() {
+            const nom = document.getElementById('plat-nom').value;
+            const prix = document.getElementById('plat-prix').value;
+            const categorie = document.getElementById('plat-categorie').value;
+            const tags = [...document.querySelectorAll('.checkbox-group input:checked')]
+                .map(cb => cb.value).join(', ');
+
+            if (!nom || !prix || !categorie) {
+                showAlert('alert-menu', '⚠️ Remplis les champs obligatoires !', 'danger');
+                return;
+            }
+
+            const res = await fetch('/menu/', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ nom, prix: parseFloat(prix), categorie, tags })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                showAlert('alert-menu', data.message, 'success');
+                document.getElementById('plat-nom').value = '';
+                document.getElementById('plat-prix').value = '';
+                document.getElementById('plat-categorie').value = '';
+                document.querySelectorAll('.checkbox-group input').forEach(cb => cb.checked = false);
+                loadMenu();
+            } else {
+                showAlert('alert-menu', data.detail, 'danger');
+            }
+        }
+
+        async function supprimerPlat(id) {
+            if (!confirm('Supprimer ce plat ?')) return;
+            await fetch(`/menu/${id}`, { method: 'DELETE', headers });
+            loadMenu();
+        }
+
+        async function toggleDisponible(id, actuel) {
+            await fetch(`/menu/${id}`, {
+                method: 'PUT',
+                headers,
+                body: JSON.stringify({ disponible: actuel ? 0 : 1 })
+            });
+            loadMenu();
+        }
+
+        // ===== STAFF =====
+        async function loadStaff() {
+            const data = await fetch('/staff/', { headers }).then(r => r.json());
+            const tbody = document.getElementById('staff-table');
+            tbody.innerHTML = '';
+            (data.staff || []).forEach(s => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${s.id}</td>
+                        <td><strong>${s.nom}</strong></td>
+                        <td>${s.username}</td>
+                        <td><span class="badge badge-gold">${s.role}</span></td>
+                        <td><span class="badge ${s.actif ? 'badge-success' : 'badge-danger'}">
+                            ${s.actif ? '✅ Actif' : '🔴 Inactif'}
+                        </span></td>
+                    </tr>`;
+            });
+        }
+
+        async function ajouterStaff() {
+            const nom = document.getElementById('staff-nom').value;
+            const username = document.getElementById('staff-username').value;
+            const password = document.getElementById('staff-password').value;
+            const role = document.getElementById('staff-role').value;
+
+            if (!nom || !username || !password || !role) {
+                showAlert('alert-staff', '⚠️ Remplis tous les champs !', 'danger');
+                return;
+            }
+
+            const res = await fetch('/staff/ajouter', {
+                method: 'POST',
+                headers,
+                body: JSON.stringify({ nom, username, password, role })
+            });
+            const data = await res.json();
+
+            if (res.ok) {
+                showAlert('alert-staff', data.message, 'success');
+                document.getElementById('staff-nom').value = '';
+                document.getElementById('staff-username').value = '';
+                document.getElementById('staff-password').value = '';
+                document.getElementById('staff-role').value = '';
+                loadStaff();
+            } else {
+                showAlert('alert-staff', data.detail, 'danger');
+            }
+        }
+
+        // ===== COMMANDES =====
+        async function loadCommandes() {
+            const data = await fetch('/commandes/', { headers }).then(r => r.json());
+            displayCommandes(data.commandes || [], 'commandes-table');
+            displayCommandes(data.commandes || [], 'commandes-table-full');
+        }
+
+        function displayCommandes(commandes, tableId) {
+            const tbody = document.getElementById(tableId);
+            if (!tbody) return;
+            tbody.innerHTML = '';
+            commandes.forEach(c => {
+                const statut = {
+                    'en attente': '<span class="badge badge-warning">⏳ En attente</span>',
+                    'prête': '<span class="badge badge-success">✅ Prête</span>',
+                    'servie': '<span class="badge badge-gold">🍽️ Servie</span>',
+                    'payée': '<span class="badge badge-success">💰 Payée</span>'
+                }[c.statut] || c.statut;
+
+                tbody.innerHTML += `
+                    <tr>
+                        <td>#${c.id}</td>
+                        <td>${c.client_nom || '-'}</td>
+                        <td>Table ${c.table_numero || '-'}</td>
+                        <td>${c.plats || '-'}</td>
+                        <td style="color:var(--primary)">${(c.total || 0).toLocaleString()} Fbu</td>
+                        <td>${statut}</td>
+                        <td>${new Date(c.date).toLocaleString('fr-FR')}</td>
+                    </tr>`;
+            });
+        }
+
+        // ===== UTILS =====
+        function showAlert(id, message, type) {
+            const el = document.getElementById(id);
+            el.className = `alert alert-${type}`;
+            el.textContent = message;
+            el.style.display = 'block';
+            setTimeout(() => el.style.display = 'none', 4000);
+        }
+
+        // Charger les stats au démarrage
+        loadStats();
+    </script>
+</body>
+</html>

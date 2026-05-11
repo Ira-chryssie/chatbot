@@ -8,6 +8,9 @@ from routes.menu import router as menu_router
 from routes.staff import router as staff_router
 from routes.commandes import router as commandes_router
 from routes.jeanny import router as jeanny_router
+import os
+
+ENV = os.getenv("ENVIRONMENT", "development")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -15,7 +18,12 @@ async def lifespan(app: FastAPI):
     print("✅ NovaHost API démarrée !")
     yield
 
-app = FastAPI(title="NovaHost API", lifespan=lifespan)
+app = FastAPI(
+    title="NovaHost API",
+    lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+)
 
 # CORS en premier !
 app.add_middleware(
@@ -38,7 +46,7 @@ templates = Jinja2Templates(directory="templates")
 
 @app.get("/admin/login")
 async def admin_login(request: Request):
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="login.html")
 
 @app.get("/")
 async def root():
@@ -47,3 +55,23 @@ async def root():
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+@app.get("/admin/dashboard")
+async def admin_dashboard(request: Request):
+    return templates.TemplateResponse(request=request, name="dashboard.html")
+
+@app.get("/admin/cuisine")
+async def admin_cuisine(request: Request):
+    return templates.TemplateResponse(request=request, name="cuisine.html")
+
+@app.get("/admin/cuisine")
+async def admin_cuisine(request: Request):
+    return templates.TemplateResponse(request=request, name="cuisine.html")
+
+@app.get("/admin/serveur")
+async def admin_serveur(request: Request):
+    return templates.TemplateResponse(request=request, name="serveur.html")
+
+@app.get("/admin/caissier")
+async def admin_caissier(request: Request):
+    return templates.TemplateResponse(request=request, name="caissier.html")
